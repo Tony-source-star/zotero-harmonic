@@ -1,4 +1,5 @@
 import http from '@ohos.net.http';
+import promptAction from '@ohos.promptAction';
 
 // 定义完整的条目类型
 interface Creator {
@@ -86,6 +87,13 @@ struct Index {
   @State displayItems: DisplayItem[] = [];
   @State rawJson: string = '';
 
+  // 输入框状态
+  @State userId: string = '';
+  @State apiKey: string = '';
+  @State showInput: boolean = true;
+  @State savedUserId: string = '';
+  @State savedApiKey: string = '';
+
   build() {
     Column() {
       // 标题栏
@@ -95,18 +103,25 @@ struct Index {
           .fontWeight(FontWeight.Bold)
           .layoutWeight(1)
 
-        Button('刷新')
-          .onClick(() => {
-            this.fetchZoteroItems();
-          })
+        if (!this.showInput) {
+          Button('设置')
+            .onClick(() => {
+              this.showInput = true;
+              this.displayItems = [];
+            })
+        }
       }
       .width('100%')
       .padding(12)
       .backgroundColor('#0078D7')
       .height(56)
 
+      // 输入界面
+      if (this.showInput) {
+        this.buildInputPanel()
+      }
       // 加载状态
-      if (this.isLoading) {
+      else if (this.isLoading) {
         Column() {
           LoadingProgress()
             .width(40)
@@ -130,6 +145,12 @@ struct Index {
             .fontSize(14)
             .margin({ top: 10 })
             .textAlign(TextAlign.Center)
+          Button('重新设置')
+            .margin({ top: 20 })
+            .onClick(() => {
+              this.showInput = true;
+              this.errorMessage = '';
+            })
         }
         .width('100%')
         .layoutWeight(1)
@@ -152,6 +173,133 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor('#F5F5F5')
+  }
+
+  // 构建输入面板
+  @Builder
+  buildInputPanel() {
+    Column() {
+      Scroll() {
+        Column() {
+          // 标题
+          Text('Zotero 配置')
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .margin({ top: 40, bottom: 20 })
+
+          Text('请输入您的 Zotero 账号信息')
+            .fontSize(14)
+            .fontColor('#666')
+            .margin({ bottom: 40 })
+
+          // User ID 输入框
+          Text('User ID')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .alignSelf(ItemAlign.Start)
+            .margin({ left: 20, bottom: 5 })
+
+          TextInput({ placeholder: '请输入您的 User ID', text: this.userId })
+            .width('90%')
+            .height(44)
+            .margin({ bottom: 20 })
+            .onChange((value: string) => {
+              this.userId = value;
+            })
+
+          // API Key 输入框
+          Text('API Key')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .alignSelf(ItemAlign.Start)
+            .margin({ left: 20, bottom: 5 })
+
+          TextInput({ placeholder: '请输入您的 API Key', text: this.apiKey })
+            .width('90%')
+            .height(44)
+            .type(InputType.Password)
+            .margin({ bottom: 30 })
+            .onChange((value: string) => {
+              this.apiKey = value;
+            })
+
+          // 提示信息
+          Text('如何获取？')
+            .fontSize(12)
+            .fontColor('#0078D7')
+            .margin({ bottom: 10 })
+            .onClick(() => {
+              this.showHowToGet();
+            })
+
+          Text('1. 访问 zotero.org 并登录\n2. 进入 Settings → Feeds/API\n3. 复制您的 User ID\n4. 点击 "Create new private key" 创建 API Key')
+            .fontSize(10)
+            .fontColor('#999')
+            .margin({ bottom: 30 })
+            .textAlign(TextAlign.Start)
+            .width('80%')
+
+          // 获取按钮
+          Button('获取文献')
+            .width('80%')
+            .height(48)
+            .fontSize(16)
+            .backgroundColor('#0078D7')
+            .margin({ bottom: 20 })
+            .onClick(() => {
+              this.saveAndFetch();
+            })
+
+          // 测试按钮（使用公开库测试）
+          Button('使用测试账号')
+            .width('80%')
+            .height(48)
+            .fontSize(16)
+            .backgroundColor('#4CAF50')
+            .onClick(() => {
+              this.userId = '475425';  // Z public library
+              this.apiKey = '';         // 公开库不需要 API Key
+              this.saveAndFetch();
+            })
+        }
+        .width('100%')
+        .padding(20)
+      }
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('white')
+  }
+
+  // 保存并获取文献
+  async saveAndFetch(): Promise<void> {
+    // 验证输入
+    if (!this.userId || this.userId.trim() === '') {
+      promptAction.showToast({
+        message: '请输入 User ID',
+        duration: 2000
+      });
+      return;
+    }
+
+    // 保存配置
+    this.savedUserId = this.userId.trim();
+    this.savedApiKey = this.apiKey.trim();
+
+    // 切换到文献列表视图
+    this.showInput = false;
+
+    // 获取文献
+    await this.fetchZoteroItems();
+  }
+
+  // 显示帮助信息
+  showHowToGet(): void {
+    promptAction.showToast({
+      message: '请访问 zotero.org/settings/keys 获取',
+      duration: 3000
+    });
   }
 
   // 构建单个条目行
@@ -213,6 +361,10 @@ struct Index {
         // 点击跳转到详情页（如果有URL）
         if (item.url) {
           console.info('打开链接: ' + item.url);
+          promptAction.showToast({
+            message: '链接: ' + item.url,
+            duration: 2000
+          });
         }
       })
 
@@ -229,7 +381,7 @@ struct Index {
     .margin({ left: 12, right: 12, top: 4 })
   }
 
-  // 构建子条目行（简化样式）
+  // 构建子条目行
   @Builder
   buildChildRow(child: DisplayItem) {
     Row() {
@@ -258,7 +410,7 @@ struct Index {
     .margin({ bottom: 2 })
   }
 
-  // 获取条目图标 - 使用 if-else 替代对象字面量
+  // 获取条目图标
   getItemIcon(itemType: string): string {
     if (itemType === 'blogPost') {
       return '📝';
@@ -291,7 +443,7 @@ struct Index {
     return '附件';
   }
 
-  // 获取文件类型（从文件名提取扩展名）
+  // 获取文件类型
   getFileType(filename: string): string {
     const lastDot = filename.lastIndexOf('.');
     if (lastDot !== -1) {
@@ -300,7 +452,7 @@ struct Index {
     return '';
   }
 
-  // 获取文件大小标签 - 使用 if-else 替代对象字面量
+  // 获取文件大小标签
   getFileSizeLabel(filename: string): string {
     const ext = this.getFileType(filename);
     if (ext === 'PDF') {
@@ -317,36 +469,47 @@ struct Index {
     this.isLoading = true;
     this.errorMessage = '';
 
-    // 你的配置
-    const userId: string = '20020094';
-    const apiKey: string = 'uqoCMr9hPySPnN810nAZXpU6';
-
     const httpRequest: http.HttpRequest = http.createHttp();
-    const url: string = `https://api.zotero.org/users/${userId}/items?format=json&v=3&limit=50`;
+    let url: string = `https://api.zotero.org/users/${this.savedUserId}/items?format=json&v=3&limit=50`;
+
+    // 构建请求头
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+
+    // 如果有 API Key，则添加到请求头
+    if (this.savedApiKey && this.savedApiKey !== '') {
+      headers['Zotero-API-Key'] = this.savedApiKey;
+    }
 
     try {
       const response: http.HttpResponse = await httpRequest.request(url, {
         method: http.RequestMethod.GET,
-        header: {
-          'Zotero-API-Key': apiKey,
-          'Content-Type': 'application/json'
-        }
+        header: headers
       });
 
       if (response.responseCode === 200) {
         const result: string = response.result as string;
         this.rawJson = result;
 
-        // 保存原始JSON到控制台，便于调试
         console.info('===== Zotero API 返回数据 =====');
         console.info(result);
 
         const items: ZoteroItem[] = JSON.parse(result);
 
-        // 解析数据并构建显示结构
-        this.buildDisplayStructure(items);
-
-        console.info(`✅ 获取成功，共 ${items.length} 条数据`);
+        if (items.length === 0) {
+          this.errorMessage = '没有找到文献，请检查您的账号是否有文献';
+        } else {
+          this.buildDisplayStructure(items);
+          promptAction.showToast({
+            message: `✅ 获取成功，共 ${items.length} 条数据`,
+            duration: 2000
+          });
+        }
+      } else if (response.responseCode === 403) {
+        this.errorMessage = 'API Key 无效或没有权限访问该库';
+      } else if (response.responseCode === 404) {
+        this.errorMessage = '用户不存在，请检查 User ID';
       } else {
         this.errorMessage = `请求失败: ${response.responseCode}`;
         console.error('请求失败: ' + response.responseCode);
@@ -361,9 +524,8 @@ struct Index {
     }
   }
 
-  // 构建展示结构（将附件关联到父条目）
+  // 构建展示结构
   buildDisplayStructure(items: ZoteroItem[]): void {
-    // 分离父条目和附件
     const parents: ZoteroItem[] = [];
     const attachments: ZoteroItem[] = [];
 
@@ -375,7 +537,6 @@ struct Index {
       }
     }
 
-    // 构建显示结构
     const displayItems: DisplayItem[] = [];
 
     for (const parent of parents) {
@@ -388,7 +549,6 @@ struct Index {
       parentDisplay.children = [];
       parentDisplay.isExpanded = false;
 
-      // 查找该父条目的所有附件
       for (const attachment of attachments) {
         if (attachment.data.parentItem === parent.key) {
           const childDisplay = new DisplayItem();
@@ -408,7 +568,6 @@ struct Index {
         }
       }
 
-      // 按key排序 - 使用传统循环替代箭头函数
       parentDisplay.children.sort((a: DisplayItem, b: DisplayItem) => {
         if (a.key < b.key) {
           return -1;
