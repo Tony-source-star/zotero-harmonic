@@ -27,15 +27,13 @@
         "exported": true,
         "skills": [
           {
-            "entities": [
-              "entity.system.home"
-            ],
-            "actions": [
-              "ohos.want.action.home"
-            ]
+            "entities": ["entity.system.home"],
+            "actions": ["ohos.want.action.home"],
+            "uris": []
           }
         ]
       }
-    ]
+    ],
+    "routerMap": "$profile:route_map"
   }
 }

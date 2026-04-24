@@ -1,0 +1,24 @@
+{
+  "routerMap": [
+    {
+      "name": "OnboardingPage",
+      "pageSourceFile": "src/main/ets/pages/OnboardingPage.ets",
+      "buildFunction": "OnboardingPageBuilder"
+    },
+    {
+      "name": "SignInPage",
+      "pageSourceFile": "src/main/ets/pages/SignInPage.ets",
+      "buildFunction": "SignInPageBuilder"
+    },
+    {
+      "name": "SignUpPage",
+      "pageSourceFile": "src/main/ets/pages/SignUpPage.ets",
+      "buildFunction": "SignUpPageBuilder"
+    },
+    {
+      "name": "DashboardPage",
+      "pageSourceFile": "src/main/ets/pages/DashboardPage.ets",
+      "buildFunction": "DashboardPageBuilder"
+    }
+  ]
+}

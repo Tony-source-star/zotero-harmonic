@@ -1,37 +1,72 @@
 import UIAbility from '@ohos.app.ability.UIAbility';
 import window from '@ohos.window';
 import { BusinessError } from '@ohos.base';
+import preferences from '@ohos.data.preferences';  // 新增：用于存储配置
 
 export default class EntryAbility extends UIAbility {
-  onCreate(want: Object, launchParam: Object): void {
-    console.info('EntryAbility onCreate');
-  }
+  // 新增：存储应用配置
+  private appPreferences?: preferences.Preferences;
 
-  onDestroy(): void {
-    console.info('EntryAbility onDestroy');
+  async onCreate(want: Object, launchParam: Object): Promise<void> {
+    console.info('Zotero EntryAbility onCreate');
+
+    // TODO:1. 初始化数据库连接
+    await this.initDatabase();
+
+    // 2. 加载用户配置
+    this.appPreferences = await preferences.getPreferences(this.context, 'zotero_config');
+
+    // TODO:3. 检查是否需要数据迁移
+    await this.checkMigration();
+
+    // TODO:4. 初始化网络请求配置
+    await this.initHttpClient();
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    console.info('EntryAbility onWindowStageCreate');
+    console.info('Zotero EntryAbility onWindowStageCreate');
 
-    windowStage.loadContent('pages/Index', (err: BusinessError) => {
+    // 设置窗口为全屏（沉浸式效果）
+    windowStage.getMainWindow().then(mainWindow => {
+      mainWindow.setWindowLayoutFullScreen(true);
+      mainWindow.setWindowSystemBarEnable(['status', 'navigation']);
+    });
+
+    // 加载 RootPage（使用 Navigation 架构）
+    windowStage.loadContent('pages/RootPage', (err: BusinessError) => {
       if (err.code) {
-        console.error('Failed to load the content. Cause: ' + JSON.stringify(err));
+        console.error('Failed to load content: ' + JSON.stringify(err));
         return;
       }
       console.info('Succeeded in loading the content.');
     });
   }
 
-  onWindowStageDestroy(): void {
-    console.info('EntryAbility onWindowStageDestroy');
-  }
-
   onForeground(): void {
-    console.info('EntryAbility onForeground');
+    console.info('Zotero EntryAbility onForeground');
+    // 应用回到前台时，可以刷新文献列表
+    // 或者同步云端数据
   }
 
   onBackground(): void {
-    console.info('EntryAbility onBackground');
+    console.info('Zotero EntryAbility onBackground');
+    // 应用退到后台时，可以保存当前状态
+    // 暂停网络请求等
+  }
+
+  // 以下是对应的初始化方法
+  private async initDatabase(): Promise<void> {
+    console.info('Initializing database...');
+    // TODO: 初始化 Zotero 数据库
+  }
+
+  private async checkMigration(): Promise<void> {
+    console.info('Checking data migration...');
+    // TODO: 检查是否需要数据迁移
+  }
+
+  private async initHttpClient(): Promise<void> {
+    console.info('Initializing HTTP client...');
+    // TODO: 初始化网络请求库
   }
 }
