@@ -2,6 +2,8 @@ import UIAbility from '@ohos.app.ability.UIAbility';
 import window from '@ohos.window';
 import { BusinessError } from '@ohos.base';
 import preferences from '@ohos.data.preferences';  // 新增：用于存储配置
+import {ContextHolder}from '../utils/ContextHolder';
+import { StorageHelper } from '../utils/StorageHelper';
 
 export default class EntryAbility extends UIAbility {
   // 新增：存储应用配置
@@ -9,6 +11,13 @@ export default class EntryAbility extends UIAbility {
 
   async onCreate(want: Object, launchParam: Object): Promise<void> {
     console.info('Zotero EntryAbility onCreate');
+
+    ContextHolder.setContext(this.context);
+    console.info('ContextHolder 初始化成功');
+
+    // 使用刚刚设置的 Context 初始化 StorageHelper
+    await StorageHelper.init(this.context);
+    console.info('StorageHelper 初始化成功');
 
     // TODO:1. 初始化数据库连接
     await this.initDatabase();
