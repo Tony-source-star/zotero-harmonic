@@ -1,10 +1,10 @@
 {
   "app": {
-    "bundleName": "com.example.zotero",
+    "bundleName": "com.example.zoterium",
     "vendor": "example",
     "versionCode": 1000000,
     "versionName": "1.0.0",
-    "icon": "$media:layered_image",
+    "icon": "$media:iu_launcher",
     "label": "$string:app_name"
   }
 }

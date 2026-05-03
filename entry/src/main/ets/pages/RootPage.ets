@@ -15,7 +15,7 @@ struct RootPage {
   build() {
     Navigation(this.navStack) {
       Column() {
-        Image($r('app.media.ic_launcher'))
+        Image($r('app.media.iu_launcher'))
           .width(100)
           .height(100)
         LoadingProgress()
@@ -28,5 +28,6 @@ struct RootPage {
       .justifyContent(FlexAlign.Center)
     }
     .hideTitleBar(true)
+    .mode(NavigationMode.Stack)
   }
 }

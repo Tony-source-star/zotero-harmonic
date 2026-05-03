@@ -27,56 +27,63 @@ export class ZoteroApiClient{
     };
 
     if(this.apiKey&&this.apiKey!==''){
-      headers['Zotero-API-Key']=this.apiKey;
+      headers['Zotero-API-Key']=this.apiKey;//作为 HTTP 头的形式为Zotero-API-Key: P9NiFoyLeZu2bZNvvuQPDWsd
     }
 
     //返回构建好的请求头
     return headers;
   }
 
-  //通用GET请求方法
-  private async get<T>(url:string):Promise<ApiResponse>{
-    const httpRequest=http.createHttp();
+  // 修改通用GET请求方法，获取响应头中的版本号
+  private async get<T>(url: string): Promise<ApiResponse> {
+    const httpRequest = http.createHttp();
 
-    try{
-      //发起http GET请求
-      const response=await httpRequest.request(url,{
-        method:http.RequestMethod.GET,
-        header:this.buildHeader(),
-        connectTimeout:30000,
-        readTimeout:30000
+    try {
+      const response = await httpRequest.request(url, {
+        method: http.RequestMethod.GET,
+        header: this.buildHeader(),
+        connectTimeout: 30000,
+        readTimeout: 30000
       });
 
-      if(response.responseCode===200){
-        const data=JSON.parse(response.result as string)as T;
-        //返回成功响应，包含解析后的数据
-        return{
-          success:true,
-          data:data as ZoteroItem[]
+      if (response.responseCode === 200) {
+        const data = JSON.parse(response.result as string) as T;
+
+        // ✅ 修复：先断言 header 为 Record<string, string> 类型
+        const headers = response.header as Record<string, string>;
+        const lastVersionHeader = headers['Last-Modified-Version'];
+        const lastVersion = lastVersionHeader ? parseInt(lastVersionHeader) : undefined;
+
+        return {
+          success: true,
+          data: data as ZoteroItem[],
+          lastVersion: lastVersion
+        };
+      } else if (response.responseCode === 304) {
+        return {
+          success: true,
+          isNotModified: true
+        };
+      } else if (response.responseCode === 403) {
+        return {
+          success: false,
+          error: 'API Key无效或无权限访问'
+        };
+      } else {
+        return {
+          success: false,
+          error: `请求失败，状态码：${response.responseCode}`
         };
       }
-      else if(response.responseCode===403){
-        return{
-          success:false,
-          error:'API Key无效或无权限访问'
-        };
-      }
-      else{
-        return{
-          success:false,
-          error:`请求失败，状态码：${response.responseCode}`
-        };
-      }
-    }catch (err){
-      const error=err as Error;
-      console.error(`请求异常:${error.message}`);
-      return{
-        success:false,
-        error:`网络请求失败：${error.message}`
+    } catch (err) {
+      const error = err as Error;
+      console.error(`请求异常: ${error.message}`);
+      return {
+        success: false,
+        error: `网络请求失败：${error.message}`
       };
-    }finally {
-        //无论成功或失败，最终都要销毁Http请求对象释放资源
-        httpRequest.destroy();
+    } finally {
+      httpRequest.destroy();
     }
   }
 
@@ -121,38 +128,44 @@ export class ZoteroApiClient{
     return response;
   }
 
-  //获取用户文献列表（支持增量同步）
-  async fetchItems(since?:number):Promise<ApiResponse>{
-    //检查用户ID是否为空
+  // 修改 fetchItems，保存版本号
+  async fetchItems(since?: number): Promise<ApiResponse> {
     if (!this.userId || this.userId === '') {
-      // 返回失败响应，提示User ID未设置
       return {
         success: false,
         error: 'User ID未设置'
       };
     }
 
-    //构建请求url（如果有since参数，会自动添加到增量同步参数
-    const url=ApiConstants.getUserItemsUrl(this.userId,since);
-    console.info(`请求URL:${url}`);
-    const response=await this.get<ZoteroItem[]>(url);
+    const url = ApiConstants.getUserItemsUrl(this.userId, since);
+    console.info(`请求URL: ${url}`);
+    const response = await this.get<ZoteroItem[]>(url);
 
-    if(response.success&&response.data){
-      let maxVersion=0;
-      for(const item of response.data){
-        if(item.version>maxVersion){
-          maxVersion=item.version;
+    if (response.success && response.data) {
+      let maxVersion = 0;
+      for (const item of response.data) {
+        if (item.version > maxVersion) {
+          maxVersion = item.version;
         }
       }
 
-      return{
-        success:true,     //请求成功标志
-        data:response.data,//文献数据数组
-        totalResults:maxVersion//最大版本号（用于下次增量同步的since参数）
+      return {
+        success: true,
+        data: response.data,
+        totalResults: maxVersion,
+        lastVersion: response.lastVersion  // ✅ 传递服务器版本号
       };
     }
 
-    //如果请求失败，直接返回失败响应
+    // ✅ 处理304无更新情况
+    if (response.isNotModified) {
+      return {
+        success: true,
+        isNotModified: true,
+        data: []
+      };
+    }
+
     return response;
   }
 

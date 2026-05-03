@@ -7,7 +7,7 @@ export class ApiConstants {
   static readonly DEFAULT_LIMIT = 100; //默认的单词请求获取数据条数限制（Zotero API建议最大100条）
 
   static getUserItemsUrl(userId: string, since?: number, limit: number = this.DEFAULT_LIMIT): string {
-    let url = `${ApiConstants.BASE_URL}/users/${userId}/item?format=json&v=${ApiConstants.API_VERSION}&limit=${limit}`;
+    let url = `${ApiConstants.BASE_URL}/users/${userId}/items?format=json&v=${ApiConstants.API_VERSION}&limit=${limit}`;
     if (since && since > 0) {
       url += `&since=${since}`;
     }

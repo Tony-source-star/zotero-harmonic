@@ -99,9 +99,8 @@ export struct SignInPage{
     NavDestination(){
       Column({space:20}){
         //顶部导航栏
-        //todo:找一个叉号图标
         Row(){
-          Image($r('app.media.item_type_statute'))
+          Image($r('app.media.ic_public_cancel'))
             .width(24)
             .height(24)
             .onClick(()=>{
